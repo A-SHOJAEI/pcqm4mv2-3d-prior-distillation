@@ -1,0 +1,89 @@
+name: ablation_geometry_rdkit
+
+project:
+  title: Distilling 3D Quantum Priors into 2D Graph Transformers for Large-Scale Molecular Property Prediction
+
+artifacts:
+  dir: artifacts
+
+data:
+  mode: ogb
+  root: data
+  subset:
+    train_size: 1000000
+    seed: 2026
+  download:
+    enabled: false
+    sources: []
+  coords:
+    precompute_dft: false
+    dft_extracted_dir: pcqm4m-v2-train.sdf
+  synthetic:
+    seed: 7
+    train_size: 1024
+    valid_size: 256
+    test_size: 256
+    min_nodes: 8
+    max_nodes: 32
+    atom_vocab: 128
+    bond_vocab: 16
+
+experiments:
+  - distilled_student
+
+teacher:
+  geometry_source: rdkit
+
+model:
+  baseline:
+    node_feature_dim: 1
+    edge_feature_dim: 1
+    node_vocab_size: 256
+    edge_vocab_size: 64
+    hidden_dim: 128
+    num_layers: 5
+    dropout: 0.1
+  teacher:
+    node_feature_dim: 1
+    node_vocab_size: 256
+    hidden_dim: 192
+    num_layers: 4
+    dropout: 0.1
+  student:
+    node_feature_dim: 1
+    edge_feature_dim: 1
+    node_vocab_size: 256
+    edge_vocab_size: 64
+    hidden_dim: 128
+    num_layers: 4
+    heads: 4
+    dropout: 0.1
+
+training:
+  device: cuda
+  epochs: 30
+  batch_size: 64
+  num_workers: 4
+  lr: 0.0003
+  min_lr: 0.00001
+  weight_decay: 0.01
+  lr_decay_factor: 0.7
+  lr_patience: 3
+  early_stop_patience: 8
+  grad_clip_norm: 5.0
+  amp: true
+  reuse_checkpoints: true
+
+repro:
+  seeds: [0, 1, 2]
+  deterministic: true
+
+distillation:
+  temperature: 1.5
+  alpha_kd: 0.7
+  alpha_feature: 0.3
+
+evaluation:
+  bootstrap_samples: 2000
+  bootstrap_alpha: 0.05
+  bootstrap_seed: 123
